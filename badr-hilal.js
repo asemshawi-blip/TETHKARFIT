@@ -115,17 +115,17 @@ async function loadCfg(){
  }catch(e){syncNote='تعذر تحميل إعدادات التحدي من قاعدة البيانات؛ يعمل بالنسخة المحلية والمخفي افتراضيًا.';}}
 async function saveCfg(){
  lsSet('bh_cfg_v1',cfg);var c=sbClient();if(!c)return 'حُفظ محليًا فقط.';
- try{var r=await c.from('app_settings').upsert({k:CFG_KEY,v:cfg});
+ try{var r=await c.from('app_settings').upsert({k:CFG_KEY,v:JSON.stringify(cfg)});
   if(r&&r.error)throw r.error;syncNote='الإعدادات محفوظة في قاعدة البيانات.';return syncNote;
  }catch(e){syncNote='حُفظت الإعدادات على هذا الجهاز فقط؛ صلاحيات app_settings لم تسمح بالحفظ في قاعدة البيانات.';return syncNote;}}
 async function syncState(st){
  if(!st||st.preview)return;var c=sbClient();if(!c)return;
- try{await c.from('app_settings').upsert({k:'badr_hilal_progress_'+st.userId,v:stripPhotos(st)});}catch(e){}}
+ try{await c.from('app_settings').upsert({k:'badr_hilal_progress_'+st.userId,v:JSON.stringify(stripPhotos(st))});}catch(e){}}
 async function loadRemoteState(uid){
  var c=sbClient();if(!c)return null;
  try{var r=await c.from('app_settings').select('v').eq('k','badr_hilal_progress_'+uid).maybeSingle();
   if(r&&r.data&&r.data.v)return typeof r.data.v==='string'?JSON.parse(r.data.v):r.data.v;}catch(e){}return null;}
-function saveCommunity(){lsSet('bh_community_v1',community);var c=sbClient();if(c){try{c.from('app_settings').upsert({k:COM_KEY,v:community}).then(function(){},function(){});}catch(e){}}}
+function saveCommunity(){lsSet('bh_community_v1',community);var c=sbClient();if(c){try{c.from('app_settings').upsert({k:COM_KEY,v:JSON.stringify(community)}).then(function(){},function(){});}catch(e){}}}
 async function loadCommunity(){
  var c=sbClient();if(!c)return;
  try{var r=await c.from('app_settings').select('v').eq('k',COM_KEY).maybeSingle();
@@ -486,8 +486,8 @@ var BH={
   if(c){try{var r=await c.from('app_settings').select('k,v').like('k','badr_hilal_progress_%');
    (r.data||[]).forEach(function(row){var v=typeof row.v==='string'?JSON.parse(row.v):row.v;
     if(v&&v.userId&&(!map[v.userId]||(v.updatedAt||0)>=(map[v.userId].state.updatedAt||0)))map[v.userId]={name:v.name,state:v};});}catch(e){}}
-  try{if(typeof S!=='undefined'&&S&&S.trainees)S.trainees.forEach(function(tr){
-   var id=tr.id||tr.user_id;if(id&&!map[id])map[id]={name:tr.name||tr.username||id,state:newState(id,tr.name||tr.username||'')};});}catch(e){}
+  try{if(typeof S!=='undefined'&&S&&S.list)S.list.forEach(function(tr){
+   var id=tr.id||tr.user_id;if(id&&!map[id])map[id]={name:tr.full_name||tr.name||tr.username||id,state:newState(id,tr.full_name||tr.name||tr.username||'')};});}catch(e){}
   adminRows=Object.keys(map).map(function(k){return map[k];}).filter(function(x){return x.state&&x.state.userId!=='preview';});
   rerender();},
  resetUser:async function(uid){
@@ -516,8 +516,8 @@ async function ensureUser(){
  await loadCfg();await loadCommunity();
  var local=lsGet('bh_state_photo_'+uid,null)||lsGet('bh_state_'+uid,null);
  var remote=await loadRemoteState(uid);
- state=(remote&&(!local||(remote.updatedAt||0)>(local.updatedAt||0)))?remote:(local||newState(uid,m.name||m.username||''));
- state.userId=uid;state.name=m.name||state.name||m.username||'';
+ state=(remote&&(!local||(remote.updatedAt||0)>(local.updatedAt||0)))?remote:(local||newState(uid,m.full_name||m.name||m.username||''));
+ state.userId=uid;state.name=m.full_name||m.name||state.name||m.username||'';
  var resetAt=(cfg.resets||{})[uid];
  if(resetAt&&(state.updatedAt||0)<resetAt)state=newState(uid,state.name);
  maybeAdvance(state,todayR());persist();tagReminder(state);
