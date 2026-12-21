@@ -50,7 +50,7 @@ var TASKS=[
 [29,'عملية الجدار الأخير','حددي قطعة حلى واحدة الليلة واكتبيها قبل أن تبدئي، كما بدأتِ أول الشهر.','إطالة خفيفة 10 دقائق قبل الفطور.',10,'جلوس جدار 60 ثانية بعد التراويح، وانشري ثوانيك.','s','قطعة حلى واحدة محددة قبل البدء.','ثواني جلوس الجدار','ثانية',0,0,'بكرة الزعيم الأخير يجمع نورك.','جلوس جدار 30 ثانية بنفس النقاط.',''],
 [30,'عملية الهلال الأخير','اكتبي عادة واحدة ستحملينها بعد رمضان، وحددي وقتها اليومي بالدقيقة.','مشي خفيف 15 دقيقة قبل الفطور.',15,'مهمة زعيم أخيرة: اكسري رقمًا من أول أسبوع؛ سكوات دقيقة وتجاوزي عدد يوم 1، أو بلانك دقيقة وتجاوزي ثواني يوم 2، وانشري رقمك.','s','عادة واحدة تستمر بعد رمضان بوقت يومي محدد.','الرقم الأخير بعد كسر أول أسبوع','حسب اختيارك',0,1,'لا غد في التحدي؛ نورك بقي.','30 ثانية من اختيارك بنفس النقاط.','']];
 var DEF_CFG={visible:false,startDate:'',reminderTime:'21:00',reminderText:REMINDER,stageBonus:[50,50,50,50],tasks:{},resets:{}};
-var cfg=JSON.parse(JSON.stringify(DEF_CFG));
+var cfg=JSON.parse(JSON.stringify(DEF_CFG));var coachOpened=false;
 var PARTS=[['day','ملف النهار','☀️'],['pre','قبل الفطور','🌅'],['post','بعد التراويح','🌙']];
 function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -172,7 +172,7 @@ function runTests(){
  cfg.tasks=saveCfgTasks;
  return out;}
 var CSS='.bh{max-width:560px;margin:0 auto;color:#fff;font-family:inherit}'+ 
-'.bh-hero{background:radial-gradient(ellipse at 50% -10%,#2b2a5e 0,#141432 45%,#070714 100%);border:1px solid #34345e;border-radius:24px;padding:22px 16px 18px;text-align:center;position:relative;overflow:hidden}'+ 
+'.bh-coachbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#1d1b3a;border:1px dashed #6b64c8;color:#e6e2ff;border-radius:12px;padding:7px 10px;margin:0 0 10px;font-size:12.5px}.bh-coachbar button{background:#ffffff14;color:#fff;border:1px solid #ffffff33;border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}.bh-hero{background:radial-gradient(ellipse at 50% -10%,#2b2a5e 0,#141432 45%,#070714 100%);border:1px solid #34345e;border-radius:24px;padding:22px 16px 18px;text-align:center;position:relative;overflow:hidden}'+ 
 '.bh-hero:before{content:"✦ ✧ · ✦ · ✧ ✦ · ✧ · ✦";position:absolute;inset:8px 0 auto;color:#ffe9a8;opacity:.55;letter-spacing:14px;font-size:12px}'+ 
 '.bh h2{margin:4px 0 2px;font-size:30px}.bh-slogan{color:#ffd76a;font-weight:800;margin:2px 0}.bh-intro{color:#cfd2ff;margin:2px 0 8px}'+ 
 '.bh-moonwrap{position:relative;width:min(78vw,330px);height:min(78vw,330px);margin:8px auto}'+ 
@@ -287,15 +287,15 @@ function communityHtml(st){
  '</div>';}
 function renderBh(){
  var st=curState();if(!st)return '<div class="bh"><div class="bh-card">جارٍ تحميل التحدي…</div></div>';
- var today=todayR();if(!preview)maybeAdvance(st,today);
+ if(preview)st.name='مشتركة';var today=todayR();if(!preview)maybeAdvance(st,today);
  var s=stats(st),d=Math.min(30,st.day),t=task(d),ph=PHASES[phaseOf(d)],r=dayRec(st,d);
  var locks=PARTS.map(function(p){var x=r.parts[p[0]];var ic=x&&x.done?'✓':(x&&x.burned?'☁️':(x&&x.mercy?'★':'🔒'));return '<span class="bh-lock">'+ic+' '+p[1]+'</span>';}).join('');
  var cloudCards='';for(var i=0;i<5;i++)cloudCards+='<span class="bh-lock">'+(i<st.cloudLeft?'☁️':'·')+'</span>';
- var h='<style>'+CSS+'</style><div class="bh">';
+ var h='<style>'+CSS+'</style><div class="bh">';if(isCoach())h+='<div class="bh-coachbar"><span>👁️ '+(preview?'معاينة المدربة':'عرض المدربة')+' – '+(cfg.visible?'ظاهر الآن للمتدربات':'مخفي عن المتدربات')+'</span><button type="button" onclick="BH.adminScroll()">⚙️ إعدادات المشرف</button></div>';
  if(st.justCompleted&&!st.finished)h+='<div class="bh-cele"><div class="box"><div class="bh-fall">⭐ 🌙 ⭐</div><h2>أكملتِ ليلة '+st.justCompleted+'!</h2><p class="bh-slogan">'+SLOGAN+'</p><p>زادت نجمة حول قمرك، ونقصت شريحة جديدة.</p><button class="bh-btn" onclick="BH.dismissCele()">شوفي قمرك</button></div></div>';
  h+='<div class="bh-hero"><h2>🌙 '+NAME+'</h2><div class="bh-slogan">'+SLOGAN+'</div><div class="bh-intro">'+INTRO+'</div>'+
- (isCoach()&&!cfg.visible?'<div class="bh-chip">👁️ مخفي عن المشتركات حاليًا — يظهر للمشرف فقط</div>':'')+
- (preview?'<div class="bh-chip">👀 معاينة مشرف كاملة كمشتركة</div>':'')+
+ (''+'')+
+ ''+
  moonSvg(st)+'<div class="bh-locks">'+locks+'</div>'+
  '<div class="bh-chips"><span class="bh-chip">⭐ '+s.gold+' نجمة</span><span class="bh-chip">☁️ '+s.grey+' غائمة</span>'+
  '<span class="bh-chip">🏆 '+s.points+' نقطة</span><span class="bh-chip">🔮 '+guessStars(st.userId)+' نجمة تخمين</span></div>'+
@@ -333,7 +333,7 @@ function renderBh(){
   }
  }
  h+=communityHtml(st)+previousHtml(st);
- if(isCoach())h+=adminHtml(st);
+ if(isCoach())h+='<div id="bh-admin">'+adminHtml(st)+'</div>';
  return h+'</div>';}
 function adminHtml(st){
  var t=task(adminDay);
@@ -462,7 +462,7 @@ var BH={
   cfg.reminderTime=val('bh-cfg-reminder-time')||'21:00';cfg.reminderText=val('bh-cfg-reminder-text')||REMINDER;
   cfg.stageBonus=[0,1,2,3].map(function(i){return +val('bh-bonus-'+i)||0;});
   var m=await saveCfg();rerender();toastBh(m+(cfg.visible?' التحدي ظاهر للمشتركات.':' التحدي مخفي عن المشتركات.'));},
- togglePreview:function(){
+ adminScroll:function(){var el=document.getElementById('bh-admin');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},togglePreview:function(){
   preview=!preview;
   if(preview&&!previewState){previewState=lsGet('bh_preview_v1',null)||newState('preview','معاينة المشرف');previewState.preview=true;previewState.name='معاينة المشرف';}
   rerender();},
@@ -509,7 +509,7 @@ function tagReminder(st){
   },3500);});}catch(e){}}
 async function ensureUser(){
  var m=null;try{m=(typeof S!=='undefined'&&S)?S.me:null;}catch(e){}
- if(!m){me=null;state=null;loadedFor='';active=false;preview=false;return false;}
+ if(!m){me=null;state=null;loadedFor='';active=false;preview=false;coachOpened=false;return false;}
  var uid=(typeof m==='string')?m:(m.id||m.user_id||m.username);
  if(loadedFor===uid&&state)return true;
  loadedFor=uid;me=m;
@@ -520,7 +520,7 @@ async function ensureUser(){
  state.userId=uid;state.name=state.name||'';if(isCoach())state.name='المدرّبة';else if(!state.name){try{var c2=sbClient();if(c2){var pr=await c2.from('trainees').select('full_name,username').eq('id',uid).maybeSingle();if(pr&&pr.data)state.name=pr.data.full_name||pr.data.username||'';}}catch(e){}}if(!state.name)state.name='مشتركة';
  var resetAt=(cfg.resets||{})[uid];
  if(resetAt&&(state.updatedAt||0)<resetAt)state=newState(uid,state.name);
- maybeAdvance(state,todayR());persist();tagReminder(state);
+ maybeAdvance(state,todayR());persist();tagReminder(state);if(isCoach()&&!coachOpened){coachOpened=true;preview=true;active=true;}
  return true;}
 function injectTab(){
  var tabs=document.getElementById('tabs')||document.querySelector('nav');if(!tabs||!me)return;
@@ -528,7 +528,7 @@ function injectTab(){
  if(document.getElementById('bh-tab')){document.getElementById('bh-tab').className='tab'+(active?' on':'');return;}
  var b=document.createElement('button');b.id='bh-tab';b.className='tab'+(active?' on':'');
  b.textContent='🌙 بدر إلى هلال';
- b.onclick=function(){active=true;rerender();window.scrollTo(0,0);};
+ b.onclick=function(){active=true;if(isCoach())preview=true;rerender();window.scrollTo(0,0);};
  tabs.appendChild(b);}
 function hook(){
  try{
