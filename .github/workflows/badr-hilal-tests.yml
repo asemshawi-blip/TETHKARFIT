@@ -1,0 +1,44 @@
+name: اختبارات قبول من بدر إلى هلال
+on:
+  push:
+    paths:
+      - badr-hilal.js
+      - .github/workflows/badr-hilal-tests.yml
+  workflow_dispatch:
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: تشغيل اختبارات القبول
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          global.window = global;
+          global.localStorage = {getItem: () => null, setItem: () => {}, removeItem: () => {}};
+          global.document = {readyState: 'complete', addEventListener: () => {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], createElement: () => ({style: {}, remove() {}}), body: {appendChild() {}}};
+          global.S = {coach: true, me: 'acceptance-test', list: []};
+          global.sb = null;
+          global.render = function() {};
+          global.setTab = function() {};
+          eval(fs.readFileSync('badr-hilal.js', 'utf8'));
+          const tasks = window.BadrHilal.tasks();
+          const results = window.BadrHilal.runTests();
+          results.forEach(r => console.log((r.ok ? 'PASS' : 'FAIL') + ' - ' + r.n));
+          console.log('tasks=' + tasks.length);
+          const checks = [
+            tasks.length === 30,
+            tasks[0].name === 'عملية البدر الأول',
+            tasks[1].name === 'عملية الأبيض الحلو',
+            tasks[2].name === 'عملية الجدار',
+            [7, 15, 22, 30].every(d => tasks[d - 1].boss),
+            tasks.filter(t => t.family).length === 4,
+            tasks.every(t => t.dayTask && t.pre && t.post && t.hint && t.pts.join(',') === '20,30,50'),
+            window.BadrHilal.config().visible === false
+          ];
+          console.log('structure=' + checks.map(String).join(','));
+          process.exit(results.every(r => r.ok) && checks.every(Boolean) ? 0 : 1);
+          NODE
