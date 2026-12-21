@@ -285,7 +285,7 @@ function communityHtml(st){
  '<h3 style="margin-top:16px">'+(hintShown?'🔮 تعليقات تخمين تلميح الغد':'💬 تعليقات اليوم '+comDay)+'</h3>'+clist+
  (preview?'<div class="bh-muted">المعاينة لا تنشر تعليقات.</div>':'<label>'+(hintShown?'خمني مهمة الغد من التلميح':'تعليقك على اليوم '+comDay)+'<input type="text" id="bh-comment" placeholder="اكتبي تعليقك"></label><button class="bh-btn2" onclick="BH.comment()">نشر التعليق</button>')+
  '</div>';}
-function renderBh(){
+function renderBh(){if(preview&&!previewState){previewState=lsGet('bh_preview_v1',null)||newState('preview','مشتركة');previewState.preview=true;}
  var st=curState();if(!st)return '<div class="bh"><div class="bh-card">جارٍ تحميل التحدي…</div></div>';
  if(preview)st.name='مشتركة';var today=todayR();if(!preview)maybeAdvance(st,today);
  var s=stats(st),d=Math.min(30,st.day),t=task(d),ph=PHASES[phaseOf(d)],r=dayRec(st,d);
