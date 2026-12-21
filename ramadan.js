@@ -1,6 +1,8 @@
 /* تحدي رمضان 30 يومًا — نقاط وشارات التزام فقط، بلا جوائز.
-   التفعيل وتاريخ البدء من المشرف عبر app_settings (k='ramadan').
-   تقدّم كل متدربة يُحفظ على جهازها فقط (localStorage)، فلا تُكتب بيانات جديدة في Supabase. */
+   التبويب مخفي افتراضيًا عن المتدربات، ويظهر للمشرف دائمًا.
+   المشرف يتحكم بالإظهار/الإخفاء وتاريخ البدء عبر app_settings (k='ramadan')،
+   فيُظهَر التحدي مع بدء رمضان. تقدّم كل متدربة يُحفظ على جهازها فقط
+   (localStorage)، فلا تُكتب بيانات جديدة عن المتدربات في Supabase. */
 (function () {
   const TASKS = [
     ["workout", "🏋️", "تمرين اليوم", "تمرينك المقرر أو نشاط خفيف يناسب يومك"],
@@ -11,9 +13,11 @@
     ["sleep", "😴", "النوم", "نوم كافٍ ومنتظم قدر الإمكان"]
   ];
   const BADGES = [[60, "🌙", "بداية الالتزام"], [420, "⭐", "أسبوع الالتزام"], [900, "🔥", "نصف الطريق"], [1800, "🏆", "إتمام التحدي"]];
-  let cfg = null, viewDay = null, loaded = false;
+  let cfg = null, viewDay = null, loaded = false, loading = null;
   const $id = id => document.getElementById(id);
+  const isCoach = () => typeof S !== "undefined" && !!S.coach;
   const safeStart = () => (cfg && /^\d{4}-\d{2}-\d{2}$/.test(cfg.start || "")) ? cfg.start : "";
+  const shown = () => !!(cfg && cfg.enabled && safeStart());
   function today0() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
   function curDay() {
     const s = safeStart(); if (!s) return 0;
@@ -27,21 +31,26 @@
     Object.values(p).forEach(d => { if (d && typeof d === "object") TASKS.forEach(t => { if (d[t[0]]) n += 10; }); });
     return n;
   }
-  async function loadCfg() {
-    try {
-      const { data } = await sb.from("app_settings").select("v").eq("k", "ramadan").maybeSingle();
-      cfg = data && data.v ? JSON.parse(data.v) : { enabled: false, start: "" };
-    } catch (e) { cfg = { enabled: false, start: "" }; }
-    loaded = true;
+  function loadCfg() {
+    if (loaded) return Promise.resolve();
+    if (loading) return loading;
+    loading = (async () => {
+      try {
+        const { data } = await sb.from("app_settings").select("v").eq("k", "ramadan").maybeSingle();
+        cfg = data && data.v ? JSON.parse(data.v) : { enabled: false, start: "" };
+      } catch (e) { cfg = { enabled: false, start: "" }; }
+      loaded = true;
+    })();
+    return loading;
   }
   const bar = (pct, label) => `<div style="margin:10px 0"><div class="mut">${label} — ${pct}%</div><div style="height:12px;background:#ffffff1f;border-radius:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--a),var(--b));border-radius:8px;transition:width .3s"></div></div></div>`;
   function coachBox() {
-    if (!(typeof S !== "undefined" && S.coach)) return "";
-    return `<div class="card"><h3>⚙️ إعدادات المشرف</h3>
-      <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:#fff"><input id="rm_en" type="checkbox" style="width:auto" ${cfg && cfg.enabled ? "checked" : ""}> تفعيل التحدي للمتدربات</label>
+    if (!isCoach()) return "";
+    return `<div class="card"><h3>⚙️ إعدادات المشرف — تحدي رمضان</h3>
+      <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:#fff"><input id="rm_en" type="checkbox" style="width:auto" ${cfg && cfg.enabled ? "checked" : ""}> إظهار تبويب التحدي للمتدربات</label>
       <label>تاريخ أول يوم رمضان</label><input id="rm_start" type="date" value="${safeStart()}">
       <button class="btn" onclick="rmSave()">حفظ الإعدادات</button>
-      <p class="mut">فعّلي التحدي عند بدء رمضان وحدّدي تاريخ اليوم الأول. تقدّم كل متدربة محفوظ على جهازها، ولا يظهر هنا.</p></div>`;
+      <p class="mut">التبويب مخفي عن المتدربات افتراضيًا ويظهر لك دائمًا. أظهريه مع بدء رمضان بعد تحديد تاريخ اليوم الأول، ويمكنك إخفاؤه في أي وقت بإلغاء الخيار والحفظ. تقدّم كل متدربة محفوظ على جهازها، ولا يظهر هنا.</p></div>`;
   }
   function view() {
     const main = document.querySelector("#app main"); if (!main) return;
@@ -52,8 +61,8 @@
     }
     const cd = curDay(), p = prog(), pts = points(p), done = pts / 10;
     let h = `<h2>🌙 تحدي رمضان 30 يومًا</h2>`;
-    if (!cfg.enabled || !safeStart()) {
-      h += `<div class="card"><p>التحدي لم يبدأ بعد 🌙</p><p class="mut">سيظهر هنا عند تفعيله من المشرف مع بدء رمضان: مهام يومية بسيطة، ونقاط وشارات التزام فقط — بلا جوائز.</p></div>` + coachBox();
+    if (!shown()) {
+      h += `<div class="card"><p>التحدي مخفي حاليًا عن المتدربات 🌙</p><p class="mut">لن يظهر تبويبه لهن حتى تُظهريه من إعدادات المشرف مع بدء رمضان: مهام يومية بسيطة، ونقاط وشارات التزام فقط — بلا جوائز.</p></div>` + coachBox();
       main.innerHTML = h; return;
     }
     if (cd < 1) {
@@ -87,19 +96,26 @@
   };
   window.rmSave = async () => {
     const en = $id("rm_en").checked, st = $id("rm_start").value;
-    if (en && !st) return alert("حدّدي تاريخ أول يوم رمضان");
+    if (en && !st) return alert("حدّدي تاريخ أول يوم رمضان قبل الإظهار");
     const { error } = await sb.from("app_settings").upsert([{ k: "ramadan", v: JSON.stringify({ enabled: en, start: st }) }]);
     if (error) return alert(error.message);
     cfg = { enabled: en, start: st }; viewDay = null;
-    alert(en ? "تم تفعيل تحدي رمضان 🌙" : "تم إيقاف التحدي"); view();
+    alert(en ? "أصبح تبويب تحدي رمضان ظاهرًا للمتدربات 🌙" : "أصبح تبويب تحدي رمضان مخفيًا عن المتدربات");
+    view();
   };
-  function inject() {
+  function addTab() {
     const nav = document.querySelector("#app nav");
     if (!nav || $id("rmTab")) return;
     const b = document.createElement("button");
     b.className = "tab"; b.id = "rmTab"; b.textContent = "🌙 تحدي رمضان";
     b.onclick = () => { viewDay = null; view(); };
     nav.appendChild(b);
+  }
+  function inject() {
+    if (!document.querySelector("#app nav") || $id("rmTab")) return;
+    if (isCoach()) { addTab(); return; }
+    /* المتدربة: لا يظهر التبويب إلا بعد أن يُظهره المشرف مع تاريخ البدء */
+    loadCfg().then(() => { if (shown()) addTab(); });
   }
   new MutationObserver(inject).observe(document.getElementById("app"), { childList: true });
   inject();
