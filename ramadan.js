@@ -1,5 +1,5 @@
 /* تحدي رمضان 30 يومًا — نقاط وشارات التزام فقط، بلا جوائز.
-   التبويب مخفي افتراضيًا عن المتدربات، ويظهر للمشرف دائمًا.
+   التبويب مخفي افتراضيًا عن المتدربات، ويظهر للمشرف دائمًا مع معاينة كاملة للمهام والنقاط والشارات لا تُحفظ ولا تصل إلى المتدربات.
    المشرف يتحكم بالإظهار/الإخفاء وتاريخ البدء عبر app_settings (k='ramadan')،
    فيُظهَر التحدي مع بدء رمضان. تقدّم كل متدربة يُحفظ على جهازها فقط
    (localStorage)، فلا تُكتب بيانات جديدة عن المتدربات في Supabase. */
@@ -13,11 +13,11 @@
     ["sleep", "😴", "النوم", "نوم كافٍ ومنتظم قدر الإمكان"]
   ];
   const BADGES = [[60, "🌙", "بداية الالتزام"], [420, "⭐", "أسبوع الالتزام"], [900, "🔥", "نصف الطريق"], [1800, "🏆", "إتمام التحدي"]];
-  let cfg = null, viewDay = null, loaded = false, loading = null;
+  let cfg = null, viewDay = null, loaded = false, loading = null, previewProg = {};
   const $id = id => document.getElementById(id);
   const isCoach = () => typeof S !== "undefined" && !!S.coach;
   const safeStart = () => (cfg && /^\d{4}-\d{2}-\d{2}$/.test(cfg.start || "")) ? cfg.start : "";
-  const shown = () => !!(cfg && cfg.enabled && safeStart());
+  const shown = () => !!(cfg && cfg.enabled && safeStart()); const isPreview = () => isCoach() && (!shown() || curDay() < 1);
   function today0() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
   function curDay() {
     const s = safeStart(); if (!s) return 0;
@@ -50,7 +50,7 @@
       <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:#fff"><input id="rm_en" type="checkbox" style="width:auto" ${cfg && cfg.enabled ? "checked" : ""}> إظهار تبويب التحدي للمتدربات</label>
       <label>تاريخ أول يوم رمضان</label><input id="rm_start" type="date" value="${safeStart()}">
       <button class="btn" onclick="rmSave()">حفظ الإعدادات</button>
-      <p class="mut">التبويب مخفي عن المتدربات افتراضيًا ويظهر لك دائمًا. أظهريه مع بدء رمضان بعد تحديد تاريخ اليوم الأول، ويمكنك إخفاؤه في أي وقت بإلغاء الخيار والحفظ. تقدّم كل متدربة محفوظ على جهازها، ولا يظهر هنا.</p></div>`;
+      <p class="mut">التبويب مخفي عن المتدربات افتراضيًا وتظهر لك وحدك معاينة كاملة لا تصل إلى المتدربات، وتجربة مهامها لا تُحفظ، وخيار الإظهار منفصل تمامًا عنها. فعّله مع بدء رمضان بعد تحديد تاريخ اليوم الأول، ويمكنك إخفاؤه في أي وقت بإلغاء الخيار والحفظ. تقدّم كل متدربة محفوظ على جهازها، ولا يظهر هنا.</p></div>`;
   }
   function view() {
     const main = document.querySelector("#app main"); if (!main) return;
@@ -59,21 +59,21 @@
       main.innerHTML = `<h2>🌙 تحدي رمضان 30 يومًا</h2><div class="card"><p class="mut">جارٍ التحميل…</p></div>`;
       loadCfg().then(view); return;
     }
-    const cd = curDay(), p = prog(), pts = points(p), done = pts / 10;
-    let h = `<h2>🌙 تحدي رمضان 30 يومًا</h2>`;
-    if (!shown()) {
+    const cd = curDay(), preview = isPreview(), p = preview ? previewProg : prog(), pts = points(p), done = pts / 10;
+    let h = `<h2>🌙 تحدي رمضان 30 يومًا</h2>`; if (preview) h += '<div class="card"><p><b>👁️ معاينة المشرف فقط</b></p><p class="mut">' + (shown() ? "التحدي ظاهر للمتدربات لكنه لم يبدأ بعد؛ هذه معاينة كاملة لك وحدك." : "التحدي مخفي حاليًا عن المتدربات؛ هذه معاينة كاملة لك وحدك.") + ' جرّب الأيام والمهام والنقاط والشارات بحرية — تجربتك هنا لا تُحفظ ولا تغيّر بيانات أي متدربة. إعدادات الإظهار للمتدربات منفصلة وتوجد أسفل المعاينة.</p></div>';
+    if (!shown() && !preview) {
       h += `<div class="card"><p>التحدي مخفي حاليًا عن المتدربات 🌙</p><p class="mut">لن يظهر تبويبه لهن حتى تُظهريه من إعدادات المشرف مع بدء رمضان: مهام يومية بسيطة، ونقاط وشارات التزام فقط — بلا جوائز.</p></div>` + coachBox();
       main.innerHTML = h; return;
     }
-    if (cd < 1) {
+    if (cd < 1 && !preview) {
       h += `<div class="card"><p>يبدأ التحدي بعد ${1 - cd} ${1 - cd === 1 ? "يوم" : "أيام"} 🌙</p><p class="mut">أول يوم: ${safeStart()}. استعدي لمهام يومية: تمرين، فطور متوازن، سحور، ماء، مشي، ونوم — بنقاط وشارات التزام فقط.</p></div>` + coachBox();
       main.innerHTML = h; return;
     }
-    const last = Math.min(cd, 30), ended = cd > 30;
-    if (viewDay === null || viewDay > last || viewDay < 1) viewDay = last;
+    const last = preview ? 30 : Math.min(cd, 30), ended = !preview && cd > 30;
+    if (viewDay === null || viewDay > last || viewDay < 1) viewDay = preview ? 1 : last;
     const dayP = p[viewDay] || {}, dayDone = TASKS.filter(t => dayP[t[0]]).length;
     h += `<div class="card" style="text-align:center">
-      <div class="big">${ended ? "انتهى التحدي 🎉" : "اليوم " + cd + "<small> من 30</small>"}</div>
+      <div class="big">${preview ? "👁️ معاينة المشرف" : ended ? "انتهى التحدي 🎉" : "اليوم " + cd + "<small> من 30</small>"}</div>
       <p class="mut">⭐ نقاطك: <b style="color:#fff">${pts}</b> من 1800 · مهام منجزة: ${done} من 180</p>
       ${bar(Math.round(done / 180 * 100), "تقدمك في التحدي كاملًا")}
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">
@@ -91,8 +91,8 @@
   }
   window.rmDay = d => { viewDay = d; view(); };
   window.rmToggle = k => {
-    const p = prog(); p[viewDay] = p[viewDay] || {};
-    p[viewDay][k] = !p[viewDay][k]; save(p); view();
+    const preview = isPreview(), p = preview ? previewProg : prog(); p[viewDay] = p[viewDay] || {};
+    p[viewDay][k] = !p[viewDay][k]; if (!preview) save(p); view();
   };
   window.rmSave = async () => {
     const en = $id("rm_en").checked, st = $id("rm_start").value;
