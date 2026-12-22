@@ -181,7 +181,7 @@ var CSS='.bh{max-width:560px;margin:0 auto;color:#fff;font-family:inherit}'+
 '@keyframes bhfall{from{transform:translateY(-8px) rotate(-3deg)}to{transform:translateY(10px) rotate(3deg)}}'+ 
 '.bh details{margin:10px 0}.bh summary{cursor:pointer;font-weight:800;padding:8px 0}';
 var active=false,preview=false,me=null,state=null,previewState=null,loadedFor='',adminDay=1,testResults=null,adminRows=null,photoData={};
-function isCoach(){try{return !!(typeof S!=='undefined'&&S&&S.coach);}catch(e){return false;}}
+function isCoach(){try{return !!(typeof S!=='undefined'&&S&&(S.coach||(S.me&&['owner','coach','admin'].indexOf(S.me.role)>=0)));}catch(e){return false;}}
 function curState(){return preview?previewState:state;}
 function toastBh(m){var d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;bottom:86px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffd76a;color:#241a00;font-weight:900;padding:12px 18px;border-radius:999px;max-width:92vw;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove();},3400);}
 function moonSvg(st){
