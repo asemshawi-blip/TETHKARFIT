@@ -461,7 +461,7 @@ function injectTab(){
  var b=document.createElement('button');b.id='bh-tab';b.className='tab'+(active?' on':'');
  b.textContent='🌙 بدر إلى هلال';
  b.onclick=function(){active=true;if(isCoach())preview=true;rerender();window.scrollTo(0,0);};
- tabs.appendChild(b);}
+ tabs.insertBefore(b,tabs.firstChild);}
 function hook(){
  try{
   if(typeof render==='function'&&!render.__bh){
